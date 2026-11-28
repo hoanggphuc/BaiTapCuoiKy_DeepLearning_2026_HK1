@@ -72,10 +72,11 @@ class ESC50Dataset(Dataset):
         audio_path = self.audio_dir / filename
 
         # 3. Tiền xử lý waveform
-        waveform, sr = process_audio(
+        waveform = process_audio(
             audio_path,
             self.audio_config
         )
+        sr = self.audio_config.sample_rate
 
         # 4. Kiểm tra sample rate
         if sr != self.feature_extractor.sample_rate:
@@ -94,3 +95,17 @@ class ESC50Dataset(Dataset):
 
         return features, label
 
+def create_dataloader(
+        dataset,
+        batch_size = 16,
+        shuffle = False,
+        num_workers = 0
+):
+    return DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=num_workers,
+        drop_last=False,
+        pin_memory=False
+    )
