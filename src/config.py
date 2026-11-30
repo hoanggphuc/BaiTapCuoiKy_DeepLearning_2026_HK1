@@ -39,3 +39,23 @@ class FeatureConfig:
             raise ValueError("hop_length phải là một số nguyên dương.")
         if self.n_mels <= 0:
             raise ValueError("n_mels phải là một số nguyên dương.")
+
+@dataclass
+class ModelConfig:
+    in_channels: int = 1
+    channels: tuple[int, ...] = (16, 32, 64)
+    num_classes: int = 50
+    dropout: float = 0.3
+
+    def __post_init__(self):
+        if self.in_channels <= 0:
+            raise ValueError("in_channels phải là một số nguyên dương")
+
+        if not self.channels or any(c <= 0 for c in self.channels):
+            raise ValueError("channels phải là một số nguyên dương")
+
+        if self.num_classes <= 1:
+            raise ValueError("num_classes phải lớn hơn 1")
+
+        if not 0 <= self.dropout < 1:
+            raise ValueError("dropout phải trong khoảng [0, 1)")
