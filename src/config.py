@@ -26,6 +26,7 @@ class AudioConfig:
     def num_samples(self):
         return round(self.sample_rate * self.duration)
 
+@dataclass
 class FeatureConfig:
     n_fft: int = 1024 #kích thước của FFT window
     hop_length: int = 512 #số lượng samples giữa các frames liên tiếp
