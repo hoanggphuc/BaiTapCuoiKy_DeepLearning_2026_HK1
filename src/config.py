@@ -59,3 +59,25 @@ class ModelConfig:
 
         if not 0 <= self.dropout < 1:
             raise ValueError("dropout phải trong khoảng [0, 1)")
+
+@dataclass
+class TrainingConfig:
+    batch_size: int = 16
+    epochs: int = 30
+    learning_rate: float = 0.001
+    weight_decay: float = 0.0
+    optimizer: str = "adam"
+    seed: int = 42
+    device: str = "cpu"
+
+    def __post_init__(self):
+        if self.batch_size <= 0:
+            raise ValueError("batch_size phải là một số nguyên dương.")
+        if self.epochs <= 0:
+            raise ValueError("epochs phải là một số nguyên dương.")
+        if self.learning_rate <= 0:
+            raise ValueError("learning_rate phải là một số thực dương.")
+        if self.weight_decay < 0:
+            raise ValueError("weight_decay phải là một số thực không âm.")
+        if self.optimizer not in ["adam", "adamw", "sgd"]:
+            raise ValueError("optimizer phải là một trong các giá trị: 'adam', 'adamw', 'sgd'.")

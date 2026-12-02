@@ -3,7 +3,7 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset, DataLoader
 
-from audio import process_audio
+from .audio import process_audio
 
 def load_metadata(metadata_file):
     csv_path = Path(metadata_file)
