@@ -56,3 +56,42 @@ def save_history(history, path):
     df.to_csv(path, index=False)
 
     return df
+
+
+def load_checkpoint(
+    model,
+    path,
+    optimizer=None,
+    device="cpu"
+):
+    """
+    Load checkpoint into an existing model.
+
+    Returns:
+        checkpoint: dict
+    """
+    path = Path(path)
+
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Checkpoint not found: {path}"
+        )
+
+    checkpoint = torch.load(
+        path,
+        map_location=device,
+        weights_only=True
+    )
+
+    model.load_state_dict(
+        checkpoint["model_state_dict"]
+    )
+
+    model.to(device)
+
+    if optimizer is not None:
+        optimizer.load_state_dict(
+            checkpoint["optimizer_state_dict"]
+        )
+
+    return checkpoint
