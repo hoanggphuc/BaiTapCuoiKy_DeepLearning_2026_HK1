@@ -82,3 +82,42 @@ class TrainingConfig:
             raise ValueError("weight_decay phải là một số thực không âm.")
         if self.optimizer not in ["adam", "adamw", "sgd"]:
             raise ValueError("optimizer phải là một trong các giá trị: 'adam', 'adamw', 'sgd'.")
+
+
+@dataclass
+class CRNNConfig:
+    in_channels: int = 1
+    cnn_channels: tuple[int, ...] = (16, 32, 64)
+
+    rnn_hidden_size: int = 128
+    rnn_layers: int = 1
+    bidirectional: bool = True
+
+    dropout: float = 0.3
+    rnn_dropout: float = 0.0
+
+    num_classes: int = 50
+
+    def __post_init__(self):
+        if self.in_channels <= 0:
+            raise ValueError("in_channels must be positive")
+
+        if not self.cnn_channels or any(
+            c <= 0 for c in self.cnn_channels
+        ):
+            raise ValueError("Invalid cnn_channels")
+
+        if self.rnn_hidden_size <= 0:
+            raise ValueError("rnn_hidden_size must be positive")
+
+        if self.rnn_layers <= 0:
+            raise ValueError("rnn_layers must be positive")
+
+        if self.num_classes <= 1:
+            raise ValueError("num_classes must be greater than 1")
+
+        if not 0 <= self.dropout < 1:
+            raise ValueError("Invalid dropout")
+
+        if not 0 <= self.rnn_dropout < 1:
+            raise ValueError("Invalid rnn_dropout")
