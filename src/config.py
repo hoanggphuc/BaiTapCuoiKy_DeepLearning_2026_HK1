@@ -121,3 +121,49 @@ class CRNNConfig:
 
         if not 0 <= self.rnn_dropout < 1:
             raise ValueError("Invalid rnn_dropout")
+
+
+@dataclass
+class AugmentationConfig:
+    # Time Shift
+    p_shift: float = 0.5
+    max_shift_seconds: float = 0.2
+
+    # Additive Gaussian Noise
+    p_noise: float = 0.5
+    snr_min_db: float = 15.0
+    snr_max_db: float = 30.0
+
+    # Random Gain
+    p_gain: float = 0.0
+    max_gain_db: float = 6.0
+
+    # Spectrogram Augmentation
+    p_spec: float = 0.5
+    freq_mask_param: int = 12
+    time_mask_param: int = 20
+
+    def __post_init__(self):
+        probabilities = [
+            self.p_shift,
+            self.p_noise,
+            self.p_gain,
+            self.p_spec
+        ]
+
+        if any(not 0 <= p <= 1 for p in probabilities):
+            raise ValueError(
+                "Augmentation probabilities must be in [0, 1]"
+            )
+
+        if self.max_shift_seconds < 0:
+            raise ValueError("Invalid max_shift_seconds")
+
+        if self.max_gain_db < 0:
+            raise ValueError("Invalid max_gain_db")
+
+        if self.snr_min_db > self.snr_max_db:
+            raise ValueError("Invalid SNR range")
+
+        if self.freq_mask_param < 0 or self.time_mask_param < 0:
+            raise ValueError("Invalid mask parameters")

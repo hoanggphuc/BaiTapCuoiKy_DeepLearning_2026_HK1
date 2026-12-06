@@ -45,18 +45,25 @@ def split_by_fold(df, val_fold, test_fold):
     return train_df, val_df, test_df
 
 
+
 class ESC50Dataset(Dataset):
     def __init__(
         self,
         dataframe,
         audio_dir,
         audio_config,
-        feature_extractor
+        feature_extractor,
+        waveform_transform=None,
+        feature_transform=None
     ):
         self.df = dataframe.reset_index(drop=True)
         self.audio_dir = Path(audio_dir)
         self.audio_config = audio_config
         self.feature_extractor = feature_extractor
+
+        # Augmentation (optional)
+        self.waveform_transform = waveform_transform
+        self.feature_transform = feature_transform
 
     def __len__(self):
         return len(self.df)
@@ -72,10 +79,12 @@ class ESC50Dataset(Dataset):
         audio_path = self.audio_dir / filename
 
         # 3. Tiền xử lý waveform
+        # process_audio() của bạn trả về waveform
         waveform = process_audio(
             audio_path,
             self.audio_config
         )
+
         sr = self.audio_config.sample_rate
 
         # 4. Kiểm tra sample rate
@@ -84,16 +93,25 @@ class ESC50Dataset(Dataset):
                 "Audio and feature sample rates differ"
             )
 
-        # 5. Trích xuất Log-Mel
+        # 5. Waveform Augmentation (MỚI)
+        if self.waveform_transform is not None:
+            waveform = self.waveform_transform(waveform)
+
+        # 6. Trích xuất Log-Mel
         features = self.feature_extractor(waveform)
 
-        # 6. Chuyển nhãn thành Tensor
+        # 7. Spectrogram Augmentation (MỚI)
+        if self.feature_transform is not None:
+            features = self.feature_transform(features)
+
+        # 8. Chuyển nhãn thành Tensor
         label = torch.tensor(
             label,
             dtype=torch.long
         )
 
         return features, label
+
 
 def create_dataloader(
         dataset,
