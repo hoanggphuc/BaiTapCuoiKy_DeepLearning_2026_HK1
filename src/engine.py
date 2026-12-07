@@ -154,7 +154,8 @@ def fit(
     epochs=30,
     device="cpu",
     checkpoint_path=None,
-    scheduler=None
+    scheduler=None,
+    val_criterion=None
 ):
     if epochs <= 0:
         raise ValueError("epochs must be positive")
@@ -186,7 +187,11 @@ def fit(
         val_metrics = validate_one_epoch(
             model=model,
             loader=val_loader,
-            criterion=criterion,
+            criterion=(
+                val_criterion
+                if val_criterion is not None
+                else criterion
+            ),
             device=device
         )
 
