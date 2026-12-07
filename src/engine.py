@@ -144,6 +144,7 @@ def validate_one_epoch(
     }
 
 
+
 def fit(
     model,
     train_loader,
@@ -152,7 +153,8 @@ def fit(
     criterion,
     epochs=30,
     device="cpu",
-    checkpoint_path=None
+    checkpoint_path=None,
+    scheduler=None
 ):
     if epochs <= 0:
         raise ValueError("epochs must be positive")
@@ -167,6 +169,9 @@ def fit(
 
     for epoch in range(1, epochs + 1):
         start_time = time.perf_counter()
+
+        # LR được sử dụng trong epoch hiện tại
+        current_lr = optimizer.param_groups[0]["lr"]
 
         # 1. Training
         train_metrics = train_one_epoch(
@@ -185,7 +190,7 @@ def fit(
             device=device
         )
 
-        # 3. Lưu mô hình tốt nhất
+        # 3. Lưu best checkpoint theo Validation Loss
         if val_metrics["loss"] < best_val_loss:
             best_val_loss = val_metrics["loss"]
             best_epoch = epoch
@@ -199,11 +204,16 @@ def fit(
                     path=checkpoint_path
                 )
 
-        # 4. Lưu lịch sử huấn luyện
+        # 4. Cập nhật Learning Rate sau Validation
+        if scheduler is not None:
+            scheduler.step(val_metrics["loss"])
+
+        # 5. Lưu lịch sử
         epoch_time = time.perf_counter() - start_time
 
         record = {
             "epoch": epoch,
+            "learning_rate": current_lr,
             "train_loss": train_metrics["loss"],
             "train_accuracy": train_metrics["accuracy"],
             "val_loss": val_metrics["loss"],
@@ -213,9 +223,10 @@ def fit(
 
         history.append(record)
 
-        # 5. In kết quả
+        # 6. In kết quả
         print(
             f"Epoch [{epoch:03d}/{epochs:03d}] | "
+            f"LR: {current_lr:.6f} | "
             f"Train Loss: {train_metrics['loss']:.4f} | "
             f"Train Acc: {train_metrics['accuracy']:.2%} | "
             f"Val Loss: {val_metrics['loss']:.4f} | "
