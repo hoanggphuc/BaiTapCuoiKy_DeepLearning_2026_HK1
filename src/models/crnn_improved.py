@@ -26,7 +26,7 @@ class SEBlock(nn.Module):
 class ConvBlock1Branch(nn.Module):
     """Two 3x3 convolutions followed by SE and 2x2 max pooling."""
 
-    def __init__(self, in_ch: int, out_ch: int):
+    def __init__(self, in_ch: int, out_ch: int, time_pool: int = 2):
         super().__init__()
         self.net = nn.Sequential(
             nn.Conv2d(in_ch, out_ch, kernel_size=3, padding=1, bias=False),
@@ -36,7 +36,7 @@ class ConvBlock1Branch(nn.Module):
             nn.BatchNorm2d(out_ch),
             nn.GELU(),
             SEBlock(out_ch),
-            nn.MaxPool2d(kernel_size=2, stride=2),
+            nn.MaxPool2d(kernel_size=(2, time_pool), stride=(2, time_pool)),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -67,10 +67,14 @@ class SingleBranchCRNN(nn.Module):
         self,
         n_mels: int = 128,
         n_classes: int = 50,
+        channels=(32, 64, 128),
+        time_pools=(2, 2, 2),
         rnn_hidden: int = 128,
         dropout_rate: float = 0.35,
     ):
         super().__init__()
+        assert len(channels) == len(time_pools), "channels and time_pools must have the same length"
+        n_blocks = len(channels)
         if n_mels < 16:
             raise ValueError("n_mels must be >= 16 for four 2x2 max-pooling blocks")
         if n_classes <= 1 or rnn_hidden <= 0:
@@ -79,15 +83,14 @@ class SingleBranchCRNN(nn.Module):
             raise ValueError("dropout_rate must be in [0, 1)")
 
         self.n_mels = n_mels
-        self.cnn = nn.Sequential(
-            ConvBlock1Branch(1, 32),
-            ConvBlock1Branch(32, 64),
-            ConvBlock1Branch(64, 128)
-        )
+        blocks, c_in = [], 1
+        for c_out, tp in zip(channels, time_pools):
+            blocks.append(ConvBlock1Branch(c_in, c_out, time_pool=tp))
+            c_in = c_out
+        self.cnn = nn.Sequential(*blocks)
 
-        # With four (2,2) pools: freq_dim = floor(n_mels / 16).
-        freq_dim = n_mels // 16
-        in_proj = 256 * freq_dim
+        freq_dim = n_mels // (2 ** n_blocks)
+        in_proj = channels[-1] * freq_dim
         self.proj = nn.Sequential(
             nn.Linear(in_proj, 256),
             nn.LayerNorm(256),
