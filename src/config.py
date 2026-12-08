@@ -135,7 +135,7 @@ class AugmentationConfig:
     snr_max_db: float = 30.0
 
     # Random Gain
-    p_gain: float = 0.0
+    p_gain: float = 0.5
     max_gain_db: float = 6.0
 
     # Spectrogram Augmentation

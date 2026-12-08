@@ -1,5 +1,5 @@
 import time
-
+import random
 import torch
 
 from .utils import save_checkpoint
@@ -44,47 +44,57 @@ def train_one_epoch(
     loader,
     optimizer,
     criterion,
-    device
+    device,
+    mixup_alpha=0.0
 ):
     model.train()
 
     total_loss = 0.0
-    total_correct = 0
+    total_correct = 0.0
     total_samples = 0
 
     for features, labels in loader:
-        # 1. Chuyển dữ liệu đến thiết bị
         features = features.to(device)
         labels = labels.to(device)
 
-        # 2. Reset gradients
         optimizer.zero_grad()
 
-        # 3. Forward
-        logits = model(features)
+        batch_size = labels.size(0)
+        use_mixup = mixup_alpha > 0 and batch_size > 1
 
-        # 4. Tính loss
-        loss = criterion(logits, labels)
+        if use_mixup:
+            # lam ~ Beta(alpha, alpha); mỗi batch dùng một lam
+            lam = random.betavariate(mixup_alpha, mixup_alpha)
+            perm = torch.randperm(batch_size, device=device)
+
+            mixed = lam * features + (1.0 - lam) * features[perm]
+            labels_b = labels[perm]
+
+            logits = model(mixed)
+            loss = (
+                lam * criterion(logits, labels)
+                + (1.0 - lam) * criterion(logits, labels_b)
+            )
+        else:
+            logits = model(features)
+            loss = criterion(logits, labels)
 
         if not torch.isfinite(loss).item():
             raise ValueError("Non-finite training loss")
 
-        # 5. Backpropagation
         loss.backward()
-
-        # 6. Cập nhật trọng số
         optimizer.step()
-
-        # 7. Tính metrics
-        batch_size = labels.size(0)
 
         total_loss += loss.item() * batch_size
 
         predictions = logits.argmax(dim=1)
+        correct_a = (predictions == labels).sum().item()
 
-        total_correct += (
-            predictions == labels
-        ).sum().item()
+        if use_mixup:
+            correct_b = (predictions == labels_b).sum().item()
+            total_correct += lam * correct_a + (1.0 - lam) * correct_b
+        else:
+            total_correct += correct_a
 
         total_samples += batch_size
 
@@ -155,7 +165,8 @@ def fit(
     device="cpu",
     checkpoint_path=None,
     scheduler=None,
-    val_criterion=None
+    val_criterion=None,
+    mixup_alpha=0.0
 ):
     if epochs <= 0:
         raise ValueError("epochs must be positive")
@@ -180,7 +191,8 @@ def fit(
             loader=train_loader,
             optimizer=optimizer,
             criterion=criterion,
-            device=device
+            device=device,
+            mixup_alpha=mixup_alpha
         )
 
         # 2. Validation

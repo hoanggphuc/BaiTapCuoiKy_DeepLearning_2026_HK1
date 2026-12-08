@@ -61,32 +61,27 @@ class WaveformAugment:
 
         # 3. Gaussian Noise with controlled SNR
         if random.random() < self.cfg.p_noise:
-            signal_rms = x.square().mean().sqrt()
+            active = (x.abs() > 1e-4).any(dim=0).nonzero()
 
-            # Do not add noise to nearly silent audio
-            if signal_rms.item() > 1e-7:
-                noise = torch.randn_like(x)
+            if active.numel() > 0:
+                start = active[0].item()
+                end = active[-1].item() + 1
+                seg = x[..., start:end]
+                signal_rms = seg.square().mean().sqrt()
 
-                noise_rms = (
-                    noise.square()
-                    .mean()
-                    .sqrt()
-                    .clamp_min(1e-8)
-                )
+                if signal_rms.item() > 1e-7:
+                    noise = torch.randn_like(seg)
+                    noise = noise / noise.square().mean().sqrt().clamp_min(1e-8)
 
-                # Normalize noise to unit RMS
-                noise = noise / noise_rms
+                    snr_db = random.uniform(
+                        self.cfg.snr_min_db,
+                        self.cfg.snr_max_db
+                    )
 
-                snr_db = random.uniform(
-                    self.cfg.snr_min_db,
-                    self.cfg.snr_max_db
-                )
+                    noise_scale = signal_rms / (10 ** (snr_db / 20))
 
-                noise_scale = (
-                    signal_rms / (10 ** (snr_db / 20))
-                )
-
-                x = x + noise * noise_scale
+                    x = x.clone()
+                    x[..., start:end] = seg + noise * noise_scale
 
         return x
 

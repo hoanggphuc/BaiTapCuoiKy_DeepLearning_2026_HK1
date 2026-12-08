@@ -67,7 +67,7 @@ class SingleBranchCRNN(nn.Module):
         self,
         n_mels: int = 128,
         n_classes: int = 50,
-        rnn_hidden: int = 192,
+        rnn_hidden: int = 128,
         dropout_rate: float = 0.35,
     ):
         super().__init__()
@@ -82,8 +82,7 @@ class SingleBranchCRNN(nn.Module):
         self.cnn = nn.Sequential(
             ConvBlock1Branch(1, 32),
             ConvBlock1Branch(32, 64),
-            ConvBlock1Branch(64, 128),
-            ConvBlock1Branch(128, 256),
+            ConvBlock1Branch(64, 128)
         )
 
         # With four (2,2) pools: freq_dim = floor(n_mels / 16).
