@@ -1,0 +1,29 @@
+{
+  "exp_id": 8,
+  "model": "crnn",
+  "aug": true,
+  "n_mels": 128,
+  "time_pools": [
+    1,
+    2,
+    2
+  ],
+  "hp": {
+    "optimizer": "adamw",
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "epochs": 60,
+    "batch_size": 16,
+    "label_smoothing": 0.1,
+    "mixup_alpha": 0.2,
+    "sched_factor": 0.5,
+    "sched_patience": 5,
+    "channels": [
+      32,
+      64,
+      128
+    ],
+    "rnn_hidden": 128,
+    "seed": 42
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "accuracy": 0.7275,
+  "macro_precision": 0.7508081479923585,
+  "macro_recall": 0.7275,
+  "macro_f1": 0.7116625688839311,
+  "loss": 1.117415051460266,
+  "num_samples": 400,
+  "test_fold": 2,
+  "val_fold": 3,
+  "best_epoch": 41,
+  "val_loss": 0.9957928907871246,
+  "val_accuracy": 0.7475,
+  "params": 1194451,
+  "train_minutes": 9.772875761985778
+}
