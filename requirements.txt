@@ -1,0 +1,30 @@
+
+# Deep Learning
+torch
+torchinfo
+torchaudio
+torchvision
+
+# Audio Processing
+librosa
+soundfile
+audiomentations
+
+# Data Processing
+numpy
+pandas
+scikit-learn
+scipy
+
+# Visualization
+matplotlib
+seaborn
+
+# Jupyter Notebook
+jupyter
+ipykernel
+ipywidgets
+
+# Utilities
+tqdm
+Pillow
